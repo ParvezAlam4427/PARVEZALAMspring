@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Add Book</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;display:flex;align-items:center;justify-content:center;height:100vh;background:#f6f8fb;margin:0}
+    .card{background:#fff;padding:24px;border-radius:10px;box-shadow:0 6px 20px rgba(20,30,50,.08);width:360px}
+    h1{font-size:20px;margin:0 0 12px}
+    label{display:block;margin-top:10px;font-size:13px;color:#333}
+    input[type="text"], input[type="number"]{width:100%;padding:10px;margin-top:6px;border:1px solid #e3e6ea;border-radius:6px;font-size:14px}
+    button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+    .msg{margin-top:12px;font-size:14px}
+    .msg.error{color:#b91c1c}
+    .msg.ok{color:#0f5132}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Add a new book</h1>
+
+    <label for="title">Title</label>
+    <input id="title" type="text" placeholder="E.g. Clean Code" required>
+
+    <label for="author">Author</label>
+    <input id="author" type="text" placeholder="Author name" required>
+
+    <label for="pages">Pages</label>
+    <input id="pages" type="number" min="1" placeholder="Number of pages">
+
+    <button id="submitBtn">Add Book</button>
+
+    <div id="message" class="msg" aria-live="polite"></div>
+  </div>
+
+  <script>
+    // CHANGE THIS to match your controller endpoint if needed:
+    const POST_URL = '/books'; // e.g. '/api/books' or '/books'
+
+    const titleEl = document.getElementById('title');
+    const authorEl = document.getElementById('author');
+    const pagesEl = document.getElementById('pages');
+    const msgEl = document.getElementById('message');
+    const btn = document.getElementById('submitBtn');
+
+    btn.addEventListener('click', async () => {
+      const title = titleEl.value.trim();
+      const author = authorEl.value.trim();
+      const pages = pagesEl.value ? parseInt(pagesEl.value, 10) : null;
+
+      msgEl.textContent = '';
+      msgEl.className = 'msg';
+
+      if (!title || !author) {
+        msgEl.textContent = 'Title and author are required.';
+        msgEl.classList.add('error');
+        return;
+      }
+
+      const payload = { title, author };
+      if (pages) payload.pages = pages;
+
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      try {
+        const resp = await fetch(POST_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (resp.ok) {
+          msgEl.textContent = 'Book added successfully!';
+          msgEl.classList.add('ok');
+          titleEl.value = '';
+          authorEl.value = '';
+          pagesEl.value = '';
+        } else {
+          const text = await resp.text();
+          msgEl.textContent = `Server error: ${resp.status} ${resp.statusText} — ${text}`;
+          msgEl.classList.add('error');
+        }
+      } catch (err) {
+        msgEl.textContent = `Network error: ${err.message}`;
+        msgEl.classList.add('error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Add Book';
+      }
+    });
+  </script>
+</body>
+</html>
